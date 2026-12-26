@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f766e">
+<title>2027 Savings Challenge</title>
+<style>
+:root{--green:#0f766e;--green2:#14b8a6;--ink:#17332f;--muted:#66817b;--bg:#eff8f5;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#e4f5ef,#f7fbfa);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);padding:22px 14px 40px}
+main{max-width:760px;margin:auto}.hero{text-align:center;padding:24px 12px 18px}.tag{display:inline-block;background:#d1fae5;color:#065f46;padding:6px 12px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.08em}
+h1{font-size:clamp(28px,7vw,42px);margin:12px 0 5px}.sub{color:var(--muted);margin:0}
+.card{background:var(--card);border:1px solid #dcece6;border-radius:22px;padding:20px;margin:14px 0;box-shadow:0 8px 28px #164e3b0b}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#f1f8f5;padding:15px;border-radius:15px}.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:clamp(21px,5vw,28px);margin-top:4px}
+.progress-head{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin:5px 0 9px}.track{height:12px;background:#e3efeb;border-radius:99px;overflow:hidden}.fill{height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--green2));border-radius:99px;transition:width .2s}
+label{display:block;font-size:14px;font-weight:700;margin:12px 0 7px}input{width:100%;padding:13px;border:1px solid #c9ddd6;border-radius:12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+button{border:0;border-radius:13px;padding:13px 16px;font:inherit;font-weight:750;cursor:pointer}.primary{background:var(--green);color:white;width:100%;margin-top:13px}.secondary{background:#e8f4ef;color:#14584e}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.day{padding:9px 2px;background:#f3f8f6;border:1px solid #e2eee9;border-radius:9px;text-align:center;font-size:12px;color:#46635c}.day.done{background:#d1fae5;border-color:#6ee7b7;color:#065f46;font-weight:800}.day.today{outline:2px solid var(--green);outline-offset:1px}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:10px}.section-title h2{font-size:18px;margin:0}.small{font-size:12px;color:var(--muted)}
+@media(min-width:560px){.stats{grid-template-columns:repeat(4,1fr)}.days{grid-template-columns:repeat(10,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <span class="tag">365 DAYS • SAVINGS CHALLENGE</span>
+  <h1>My Savings 2027 💰</h1>
+  <p class="sub">Har din ₹1 zyada bachao — apna goal poora karo!</p>
+</header>
+
+<section class="card">
+  <div class="stats">
+    <div class="stat"><small>Total saved</small><strong id="total">₹0</strong></div>
+    <div class="stat"><small>Target</small><strong>₹66,795</strong></div>
+    <div class="stat"><small>Days completed</small><strong id="count">0 / 365</strong></div>
+    <div class="stat"><small>Amount remaining</small><strong id="remaining">₹66,795</strong></div>
+  </div>
+  <div style="margin-top:20px">
+    <div class="progress-head"><span>Overall progress</span><span id="percent">0%</span></div>
+    <div class="track"><div class="fill" id="bar"></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2 style="margin:0 0 4px;font-size:20px">Aaj ki saving add karo</h2>
+  <p class="small">Day 1 = ₹1, Day 2 = ₹2 ... Day 365 = ₹365</p>
+  <label for="day">Day number (1–365)</label>
+  <input id="day" type="number" min="1" max="365" value="1" inputmode="numeric">
+  <div class="stat" style="margin-top:12px"><small>Is din ki saving</small><strong id="amount">₹1</strong></div>
+  <button class="primary" id="save">✓ Mark as saved</button>
+  <div class="actions">
+    <button class="secondary" id="today">Aaj ka day select karo</button>
+    <button class="secondary" id="export">Record download</button>
+  </div>
+  <p class="note" id="message" aria-live="polite">Tumhara record isi browser/device mein save rahega.</p>
+</section>
+
+<section class="card">
+  <div class="section-title"><h2>365 days tracker</h2><span class="small" id="marked">0 marked</span></div>
+  <p class="note">Green box ka matlab us din ki saving complete hai. Kisi bhi din ko select karke mark/unmark kar sakte ho.</p>
+  <div class="days" id="days"></div>
+  <div class="actions"><button class="secondary" id="reset">Reset all data</button></div>
+  <p class="note">Note: Yeh tracker saving ka hisaab rakhta hai; paise apne bank account ya safe jagah par alag se jama karne honge.</p>
+</section>
+</main>
+<script>
+const KEY='savingsChallenge2027_v1';
+let saved=new Set();
+try{saved=new Set(JSON.parse(localStorage.getItem(KEY)||'[]').filter(n=>Number.isInteger(n)&&n>=1&&n<=365));}catch(e){}
+const $=id=>document.getElementById(id);
+const money=n=>'₹'+n.toLocaleString('en-IN');
+function persist(){localStorage.setItem(KEY,JSON.stringify([...saved]));render();}
+function selectedDay(){let n=Number($('day').value);return Math.max(1,Math.min(365,Math.floor(n||1)));}
+function render(){
+ const total=[...saved].reduce((a,b)=>a+b,0),count=saved.size,pct=(total/66795*100);
+ $('total').textContent=money(total);$('count').textContent=count+' / 365';$('remaining').textContent=money(66795-total);
+ $('percent').textContent=pct.toFixed(1)+'%';$('bar').style.width=pct+'%';$('marked').textContent=count+' marked';
+ const n=selectedDay();$('amount').textContent=money(n);
+ $('save').textContent=saved.has(n)?'✓ Already saved — remove mark':'✓ Mark as saved';
+ $('save').style.background=saved.has(n)?'#647b75':'var(--green)';
+ $('days').innerHTML='';
+ for(let i=1;i<=365;i++){
+  const b=document.createElement('button');b.className='day'+(saved.has(i)?' done':'')+(i===n?' today':'');
+  b.textContent=i;b.title='Day '+i+' — '+money(i);b.addEventListener('click',()=>{$('day').value=i;render();});
+  $('days').appendChild(b);
+ }
+}
+$('day').addEventListener('input',render);
+$('save').addEventListener('click',()=>{const n=selectedDay();saved.has(n)?saved.delete(n):saved.add(n);persist();$('message').textContent='Day '+n+' ka record update ho gaya.';});
+$('today').addEventListener('click',()=>{const start=new Date(2027,0,1),now=new Date();let d=Math.floor((new Date(now.getFullYear(),now.getMonth(),now.getDate())-start)/86400000)+1;d=Math.max(1,Math.min(365,d));$('day').value=d;render();});
+$('export').addEventListener('click',()=>{const rows=['Day,Saving,Status'];for(let i=1;i<=365;i++)rows.push(`${i},${i},${saved.has(i)?'Saved':'Pending'}`);const blob=new Blob([rows.join('\n')],{type:'text/csv'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='2027-savings-tracker.csv';a.click();URL.revokeObjectURL(url);});
+$('reset').addEventListener('click',()=>{if(confirm('Kya tum saara saved record reset karna chahte ho?')){saved.clear();persist();$('message').textContent='Tracker reset ho gaya.';}});
+render();
+</script>
+</body>
+</html>
